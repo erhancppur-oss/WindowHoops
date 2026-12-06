@@ -48,7 +48,7 @@ Window Hoops is free to play and contains ads. You can watch an optional ad for 
 **Uygulama adı:** Window Hoops: Vance İsyanı
 
 **Kısa açıklama:**
-Basketbol toplarını açık apartman pencerelerinden at, mahallenin potalarını geri al!
+Basketbol toplarını açık pencerelerden at, mahallenin potalarını geri al!
 
 **Tam açıklama:**
 Sunset Valley eskiden şehrin en gürültülü, en neşeli basketbol mahallesiydi. Sonra milyarder müteahhit Bay Vance bütün sahaları satın alıp otoparka çevirdi. Artık pota yok.
