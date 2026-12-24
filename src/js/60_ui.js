@@ -2,7 +2,7 @@
 //  UI: screens, HUD, dialogs, comic intro, result/finale, boot & loop
 // =====================================================================
 const UI = {
-  screens: ['title', 'intro', 'levels', 'skins', 'result', 'pause', 'finale'],
+  screens: ['title', 'intro', 'levels', 'skins', 'result', 'pause', 'finale', 'store'],
   show(id) {
     this.screens.forEach(s => $(s).classList.toggle('hidden', s !== id));
     const menu = id === 'title' || id === 'levels' || id === 'skins';
@@ -136,7 +136,7 @@ const UI = {
     $('sgrid').innerHTML = SKINS.map(s => {
       const un = this.skinUnlocked(s), sel = Save.data.skin === s.id;
       const img = ballCanvas(s).toDataURL('image/png');
-      const req = un ? (sel ? 'EQUIPPED' : 'TAP TO EQUIP') : (s.req < 99 ? `★ ${stars}/${s.req}${Bridge.has ? ' · or watch an ad' : ''}` : s.desc);
+      const req = un ? (sel ? 'EQUIPPED' : 'TAP TO EQUIP') : (s.req < 99 ? `★ ${stars}/${s.req}${Bridge.has ? (Bridge.noAds ? ' · tap for free' : ' · or watch an ad') : ''}` : s.desc);
       return `<div class="sk ${un ? '' : 'lock'} ${sel ? 'sel' : ''}" data-id="${s.id}"><div class="ball" style="background-image:url(${img})"></div><div class="nm">${s.name.toUpperCase()}</div><div class="req">${req}</div></div>`;
     }).join('');
     $('sgrid').querySelectorAll('.sk').forEach(el => el.onclick = () => {
@@ -149,6 +149,26 @@ const UI = {
       }
       this.toast(s.req < 99 ? `Collect ${s.req} stars to unlock` : 'Unlock: ' + s.desc);
     });
+  },
+
+  // ---------------- remove ads (one-time purchase)
+  store(back) {
+    this.show('store'); this._storeBack = back; this.syncStore();
+  },
+  syncStore() {
+    const own = Bridge.noAds, price = Bridge.price(), b = $('buyBtn');
+    $('adsBtn').classList.toggle('hidden', !Bridge.has || own); $('adsBtn2').classList.toggle('hidden', !Bridge.has || own);
+    b.textContent = own ? 'THANK YOU!' : price ? 'BUY · ' + price : 'REMOVE ADS'; b.disabled = own;
+    $('storeMsg').textContent = own ? 'Ads are gone for good. Enjoy the game!' : 'One payment. No subscription. Yours forever.';
+    $('restoreBtn').classList.toggle('hidden', own);
+  },
+  onBilling(state) {
+    const msg = { owned: 'Ads removed. Thank you!', pending: 'Payment pending. Ads go away once it clears.', error: 'Google Play is not available right now. Try again later.', none: 'No earlier purchase found on this account.' }[state];
+    const open = !$('store').classList.contains('hidden');
+    if (state === 'owned') { if (!Save.data.noAdsSeen) { Save.data.noAdsSeen = true; Save.save(); this.toast(msg); Sfx.ding(5); Sfx.cheer(); } else if (open) this.toast(msg); }
+    else { if (state === 'revoked') { Save.data.noAdsSeen = false; Save.save(); } if (msg && (open || state === 'pending')) this.toast(msg); }
+    if (state === 'owned' || state === 'revoked') Bridge.banner(!!Bridge._bn);
+    this.syncStore();
   },
 
   // ---------------- results
@@ -165,10 +185,10 @@ const UI = {
       [0, 1, 2].forEach(i => { if (i < r.stars) setTimeout(() => Sfx.ding(i * 2), 300 + i * 250); });
       const nx = $('rNext'); if (nx) nx.onclick = () => { Sfx.click(); Bridge.levelEnd(c.id, () => { this.show(null); Game.startLevel(Game.idx + 1); }); };
     } else {
-      const canAd = Bridge.rewardedReady() && !Game.usedContinue;
+      const canAd = Bridge.rewardedReady() && !Game.usedContinue, tag = Bridge.noAds ? 'FREE' : 'AD';
       p.innerHTML = `<h2 class="bad">OUT OF BALLS!</h2>
         <div style="display:flex;align-items:center;margin:calc(var(--u)*3) 0;text-align:left"><div style="margin-right:calc(var(--u)*3);width:calc(var(--u)*20);height:calc(var(--u)*20);flex:none;border:3px solid #1b0f22;border-radius:12px;overflow:hidden">${FACES.vance}</div><p>"${pick(['Ha! Back to the quiet life, punk.', 'Silence is golden. Like MY hoops.', 'Tick tock, kid. Tick... tock.', 'The HOA always wins!'])}"</p></div>
-        ${canAd ? '<button class="btn b4" id="rAd">&#9654; +3 BALLS <span class="tag">AD</span></button>' : ''}
+        ${canAd ? `<button class="btn b4" id="rAd">&#9654; +3 BALLS <span class="tag">${tag}</span></button>` : ''}
         <button class="btn" id="rRetry">TRY AGAIN</button> <button class="btn b3 small" id="rMenu">LEVELS</button>`;
       const ad = $('rAd'); if (ad) ad.onclick = () => { Sfx.click(); Bridge.showRewarded(ok => { if (ok) { this.show(null); this.hud(true); Game.continueRun(); } else this.toast('Watch the whole ad to get the balls.'); }); };
     }
@@ -181,7 +201,7 @@ const UI = {
     $('resPanel').innerHTML = `<h2 class="bad">SHIFT OVER!</h2><p>NIGHT SHIFT SCORE</p><div class="big">${r.score.toLocaleString('en-US')}</div>
       <p class="dim">${r.newBest ? '\u{1F3C6} NEW BEST!' : 'BEST ' + r.best.toLocaleString('en-US')} · ${r.baskets} BASKETS</p>
       ${r.score >= 3000 ? '<p>\u{1F570} Vance\'s Clock ball unlocked!</p>' : ''}
-      ${canAd ? '<button class="btn b4" id="rAd">&#9654; +3 BALLS <span class="tag">AD</span></button>' : ''}
+      ${canAd ? `<button class="btn b4" id="rAd">&#9654; +3 BALLS <span class="tag">${Bridge.noAds ? 'FREE' : 'AD'}</span></button>` : ''}
       <button class="btn" id="rRetry">PLAY AGAIN</button> <button class="btn b3 small" id="rMenu">MENU</button>`;
     const ad = $('rAd'); if (ad) ad.onclick = () => { Sfx.click(); Bridge.showRewarded(ok => { if (ok) { this.show(null); this.hud(true); Game.continueRun(); } }); };
     $('rRetry').onclick = () => { Sfx.click(); Bridge.levelEnd(99, () => { this.show(null); Game.startEndless(); }); };
@@ -193,11 +213,12 @@ const UI = {
     // the hoops are back on the street, with the kids
     const kids = [];
     [-2.2, 0, 2.2].forEach((x, i) => {
-      const pole = mesh(G.cyl(0.08, 0.08, 3.0, 10), TM(0x3a5ad0), x, 1.5, 4.5, World.group);
+      const pole = mesh(G.cyl(0.08, 0.08, 3.0, 10), MT(0x49607e, 0.45, 0.6), x, 1.5, 4.5, World.group);
       const h = makeHoop(i === 1, 1.0); h.position.set(x, 3.0, 4.6); h.rotation.y = Math.PI; World.group.add(h);
       for (let k = 0; k < 2; k++) { const P = makePerson({ color: [0xe0204a, 0x3fc4ff, 0x6fe04a, 0xffb02e, 0xb08aff, 0xff6a9a][i * 2 + k], scale: 0.7 }); P.g.position.set(x + (k ? 0.6 : -0.6), 0.16, 3.4); P.base = 0.16; World.group.add(P.g); kids.push(P); }
     });
-    World.upd.push((dt, t) => { kids.forEach((k, i) => { if (k.jump <= 0 && Math.random() < dt * 0.6) k.react(); k.update(dt, t + i); }); if (Math.random() < dt * 2) FX.bits.emit({ x: rand(-3, 3), y: rand(5, 8), z: rand(1, 5), n: 12, speed: 2, grav: 2, drag: 1, life: 2.5, size: 0.08, colors: [0xffd34d, 0xff3b5c, 0x3fe0ff, 0x6fe04a] }); });
+    World.upd.push((dt, t) => { kids.forEach((k, i) => { if (k.jump <= 0 && Math.random() < dt * 0.6) k.react(); k.update(dt, t + i); }); if (Math.random() < dt * 2) FX.conf.emit({ x: rand(-3, 3), y: rand(5, 8), z: rand(1, 5), n: 12, speed: 2, grav: 2, drag: 1, life: 2.5, size: 0.06, sway: 5, colors: [0xe0b040, 0xc8384a, 0x4a90b0, 0x6a9a58] }); });
+    kids.forEach(k => World.mergePerson(k)); World.finish(World.group);
     Ball.group.visible = false; Ball.wallSh.visible = Ball.groundSh.visible = false;
     this.show('finale');
     const d = Save.data;
@@ -220,20 +241,21 @@ const UI = {
     $('endlessBtn').querySelector('.tag').textContent = Save.data.unlocked >= 5 ? (Save.data.endlessBest ? 'BEST ' + Save.data.endlessBest : 'ENDLESS') : '\u{1F512} LV 5';
     $('playBtn').textContent = Save.data.unlocked > 1 || Save.data.beat ? (Save.data.beat ? 'PLAY AGAIN' : 'CONTINUE · LV ' + Save.data.unlocked) : 'PLAY';
     this.show('title');
-    this.syncToggles();
+    this.syncToggles(); this.syncStore();
   },
   syncToggles() {
     const d = Save.data;
     ['sndBtn', 'sndBtn2'].forEach(i => $(i).classList.toggle('off', !d.sound));
     ['musBtn', 'musBtn2'].forEach(i => $(i).classList.toggle('off', !d.music));
     $('vibBtn').classList.toggle('off', !d.vibe);
+    $('gfxBtn').textContent = 'GRAPHICS: ' + ['LOW', 'MEDIUM', 'HIGH'][Quality.level];
   },
   pause() {
     if (Game.mode !== 'play' && Game.mode !== 'intro') return;
     Input.down = false; Guide.hide(); $('power').classList.remove('on');
     Game.prevMode = Game.mode; Game.mode = 'paused';
     $('pause').classList.remove('hidden');
-    $('privBtn').classList.toggle('hidden', !Bridge.privacyRequired());
+    $('privBtn').classList.toggle('hidden', Bridge.noAds || !Bridge.privacyRequired()); this.syncStore();
     this.syncToggles();
   },
   resume() { $('pause').classList.add('hidden'); Game.mode = Game.prevMode || 'play'; },
@@ -262,6 +284,12 @@ const UI = {
     $('resumeBtn').onclick = () => { Sfx.click(); this.resume(); };
     $('restartBtn').onclick = () => { Sfx.click(); $('pause').classList.add('hidden'); Game.restart(); };
     $('quitBtn').onclick = () => { Sfx.click(); $('pause').classList.add('hidden'); this.title(); };
+    $('gfxBtn').onclick = () => { Sfx.click(); Save.data.gfxManual = true; Quality.set((Quality.level + 2) % 3); this.syncToggles(); };
+    $('adsBtn').onclick = () => { Sfx.init(); Sfx.click(); this.store(() => this.title()); };
+    $('adsBtn2').onclick = () => { Sfx.click(); $('pause').classList.add('hidden'); this.store(() => { this.show(null); this.hud(true); Bridge.banner(false); Game.mode = 'paused'; $('pause').classList.remove('hidden'); this.syncStore(); }); };
+    $('storeBack').onclick = () => { Sfx.click(); this._storeBack(); };
+    $('buyBtn').onclick = () => { Sfx.click(); Bridge.call('buyRemoveAds'); };
+    $('restoreBtn').onclick = () => { Sfx.click(); Bridge.call('restorePurchases'); };
     $('privBtn').onclick = () => Bridge.showPrivacy();
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); Sfx.suspend(); } else Sfx.resume(); });
     wrap.addEventListener('pointerdown', () => Sfx.init(), true);
@@ -272,6 +300,7 @@ const UI = {
 window.__back = function () {
   try {
     if (!$('dialog').classList.contains('hidden')) { UI._dialogSkip && UI._dialogSkip(); return true; }
+    if (!$('store').classList.contains('hidden')) { UI._storeBack(); return true; }
     if (Game.mode === 'paused') { UI.resume(); return true; }
     if (Game.mode === 'play' || Game.mode === 'intro') { UI.pause(); return true; }
     if (!$('intro').classList.contains('hidden')) { UI._introBack && UI._introBack(); return true; }
@@ -291,7 +320,7 @@ function resize() {
   wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
   VIEW_W = w; VIEW_H = h;
   document.documentElement.style.setProperty('--u', (w / 100) + 'px');
-  const pr = Math.min(window.devicePixelRatio || 1, 2, 1100 / w);
+  const pr = Math.min(window.devicePixelRatio || 1, Quality.ratio, 1100 / w);
   renderer.setPixelRatio(pr);
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -303,15 +332,16 @@ let _last = performance.now(), _frames = 0, _fpsT = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const rdt = Math.min(0.05, Math.max(0, (now - _last) / 1000)); _last = now;
-  Game.frame(rdt, now / 1000);
+  Quality.frame(rdt); Sfx.frame(rdt); Game.frame(rdt, now / 1000);
   fxScale();
   renderer.render(scene, camera);
 }
 
 function boot() {
   resize();
-  initSharedMats();
+  initSharedMats(); Debris.init();
   Ball.init(); Guide.init(); Input.init(); UI.init();
+  Quality.init();
   UI.title();
   $('loading').classList.add('hidden');
   requestAnimationFrame(loop);

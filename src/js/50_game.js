@@ -9,11 +9,10 @@ const Ball = {
   group: new THREE.Group(), mesh: null, mat: null, wallSh: null, groundSh: null,
   pos: V3(), vel: V3(), spin: 0, state: 'held', t: 0, outT: 0, inT: 0, T: null, flags: {}, squashT: 1, squashAxis: 'z', shotId: 0,
   init() {
-    this.mat = new THREE.MeshToonMaterial({ map: ballTexture('classic'), gradientMap: GRAD, emissive: 0x000000 });
-    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 20), this.mat);
-    outline(this.mesh, 1.07);
+    this.mat = std({ color: 0xffffff, map: ballTexture('classic'), normalMap: ballNormalTex(), roughness: 0.55 }); this.mat.normalScale.set(0.85, 0.85);
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 32), this.mat); this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.group.add(this.mesh); scene.add(this.group);
-    const shm = () => new THREE.MeshBasicMaterial({ map: TEX_SOFT, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false });
+    const shm = () => new THREE.MeshBasicMaterial({ map: TEX_SOFT, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
     this.wallSh = new THREE.Mesh(G.plane(1, 1), shm()); scene.add(this.wallSh);
     this.groundSh = new THREE.Mesh(G.plane(1, 1), shm()); this.groundSh.rotation.x = -Math.PI / 2; scene.add(this.groundSh);
     this.setSkin(Save.data.skin);
@@ -22,9 +21,14 @@ const Ball = {
     const s = SKINS.find(k => k.id === id) || SKINS[0];
     this.skin = s;
     this.mat.map = ballTexture(s.id);
-    this.mat.emissive.setHex(s.glow || 0x000000); this.mat.emissiveIntensity = s.glow ? 0.35 : 0;
+    const m = this.mat, glow = s.glow && !s.gold;
+    m.emissive.copy(lin(glow ? 0xffffff : 0)); m.emissiveMap = glow ? m.map : null; m.emissiveIntensity = glow ? 1.1 : 0;
+    m.metalness = s.gold ? 1 : s.disco ? 0.95 : 0; m.roughness = s.gold ? 0.26 : s.disco ? 0.14 : s.melon ? 0.32 : s.clock ? 0.4 : 0.55; m.normalScale.setScalar(s.disco || s.clock ? 0.15 : s.melon ? 0.3 : 0.85);
+    this.tone();
     this.mat.needsUpdate = true;
   },
+  // the ball must stay readable at night
+  tone() { this.mat.envMapIntensity = ENV_I * (this.mat.metalness > 0.5 ? 1.6 : 1.15) * (NIGHT ? 3 : 1); },
   rest() { const E = World.E; return V3(0, E - 0.32, 7.4); },
   reset() {
     this.state = 'held'; this.pos.copy(this.rest()); this.vel.set(0, 0, 0); this.spin = 0; this.t = 0; this.outT = 0; this.inT = 0; this.T = null; this.flags = {};
@@ -51,7 +55,7 @@ const Ball = {
     } else if (this.state === 'flying' && sp > 9) { const a = Math.min(0.12, (sp - 9) * 0.02); this.group.scale.set(1 - a * 0.4, 1 - a * 0.4, 1 + a); }
     else this.group.scale.set(1, 1, 1);
     // projected shadows: on the brick wall (sun from the upper-left) and on the ground
-    const ws = this.wallSh, inFront = p.z > 0.05 && this.state !== 'in';
+    const ws = this.wallSh, inFront = p.z > 0.05 && this.state !== 'in' && !sun.castShadow;
     if (inFront) {
       const sx = p.x + p.z * 0.5, sy = p.y - p.z * 0.75;
       const op = clamp(1 - p.z / 7, 0, 1) * 0.5 * (1 - NIGHT * 0.6);
@@ -60,7 +64,7 @@ const Ball = {
     const gy = (World.act > 1 && p.z > 7.3 && p.z < 9.7) ? World.E - 1.6 + 0.05 : (p.z > 0 && p.z < 3 ? 0.17 : (p.z > 10 && p.z < 13 ? 0.17 : 0.012));
     const hgt = p.y - gy;
     this.groundSh.visible = this.state !== 'in' && hgt < 5 && hgt > -0.1;
-    this.groundSh.position.set(p.x, gy, p.z); const gs = 0.36 + hgt * 0.08; this.groundSh.scale.set(gs, gs, 1); this.groundSh.material.opacity = clamp(0.5 - hgt * 0.1, 0, 0.5);
+    this.groundSh.position.set(p.x, gy, p.z); const gs = 0.36 + hgt * 0.08; this.groundSh.scale.set(gs, gs, 1); this.groundSh.material.opacity = clamp(0.5 - hgt * (sun.castShadow ? 0.5 : 0.1), 0, 0.5);
   }
 };
 
@@ -70,7 +74,7 @@ const Guide = {
   init() {
     this.geo = new THREE.BufferGeometry(); this.arr = new Float32Array(this.N * 3);
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.arr, 3));
-    this.pts = new THREE.Points(this.geo, new THREE.PointsMaterial({ map: TEX_SOFT, size: 0.13, color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }));
+    this.pts = new THREE.Points(this.geo, new THREE.PointsMaterial({ map: TEX_SOFT, size: 0.12, color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }));
     this.pts.renderOrder = 10; this.pts.frustumCulled = false; this.pts.visible = false; scene.add(this.pts);
     this.ret = new THREE.Mesh(G.tor(0.2, 0.025, 6, 24), BM(0xffffff, { transparent: true, opacity: 0.85, depthTest: false })); this.ret.renderOrder = 10; this.ret.visible = false; scene.add(this.ret);
   },
@@ -174,7 +178,7 @@ const Game = {
     UI.levelCard({ id: 'NIGHT SHIFT', name: 'Endless Mode', tip: 'Every basket refunds the ball. Every 4th basket earns a bonus ball. How long can you last?' }, () => this.begin());
   },
   prepare() {
-    clearPopups(); for (const k in FX) FX[k].clear();
+    clearPopups(); Debris.clear(); for (const k in FX) FX[k].clear();
     World.build(this.cfg);
     this.balls = 5; this.maxBalls = this.endless ? 7 : 5; this.scores = 0; this.misses = 0; this.score = 0; this.streak = 0; this.usedContinue = false; this.slow = false; this.slowAmt = 0; this.timeScale = 1;
     Ball.reset(); this.camIntro = 1; this.finaleT = -1;
@@ -253,9 +257,9 @@ const Game = {
       if (c.kind === 'pot') {
         c.alive = false; c.mesh.visible = false; B.flags.messy = true;
         const cp = c.mesh.position;
-        FX.bits.emit({ x: cp.x, y: cp.y + 0.3, z: cp.z, n: 26, speed: 4, up: 2, life: 1.2, size: 0.07, colors: [0xc4643a, 0xd8784a, 0x8a4a2a], floor: 0.2 });
-        FX.bits.emit({ x: cp.x, y: cp.y + 0.4, z: cp.z, n: 24, speed: 3, up: 1.5, life: 1.0, size: 0.06, colors: [0x5a3a1a, 0x3a2a1a, 0x3f9a4a, 0xff4a6a] });
-        FX.soft.emit({ x: cp.x, y: cp.y + 0.3, z: cp.z, n: 10, speed: 1, up: 0.5, grav: 0.3, life: 0.9, size: 0.35, colors: [0x8a6a4a] });
+        Debris.pot(cp.x, cp.y, cp.z, B.vel.z);
+        FX.bits.emit({ x: cp.x, y: cp.y + 0.45, z: cp.z, n: 26, speed: 2.4, up: 1.4, drag: 1.6, grav: 4, sway: 3, life: 1.4, size: 0.05, colors: [0x4d7a35, 0x3c662c, 0xc8384a, 0xe8c040] });
+        FX.smoke.emit({ x: cp.x, y: cp.y + 0.3, z: cp.z, n: 9, speed: 0.9, up: 0.3, grav: 0.2, drag: 1.5, life: 1.3, size: 0.3, size2: 0.75, colors: [0x7a6250, 0x9a7c64] });
         Sfx.shatter(1); this.freeze = 0.035; this.shake = Math.max(this.shake, 0.08); Bridge.vibrate(20);
         popText('SMASH!', V3(cp.x, cp.y + 0.9, 0.6), { scale: 0.8, colors: ['#ffd0a0', '#c4643a'] });
         B.vel.multiplyScalar(0.84); B.vel.y += 0.5;
@@ -273,20 +277,20 @@ const Game = {
       const vn = B.vel.dot(n);
       if (vn < 0) { B.vel.addScaledVector(n, -(1 + c.e) * vn); B.vel.multiplyScalar(0.9); }
       B.squash(Math.abs(n.y) > Math.abs(n.z) ? 'y' : (Math.abs(n.x) > Math.abs(n.z) ? 'x' : 'z'));
-      if (c.kind === 'sill') { B.flags.rim = true; Sfx.bounce(0.7); this.freeze = 0.03; continue; }
+      if (c.kind === 'sill') { B.flags.rim = true; Sfx.sill(); this.freeze = 0.02; continue; }
       B.flags.hit = true;
       if (c.kind === 'cat') {
         const C = c.cat; C.swat = 0.6;
         B.vel.set(rand(-2, 2), 3.4, Math.max(3.5, Math.abs(B.vel.z) * 0.6)); B.state = 'out';
         Sfx.meow(true); this.freeze = 0.06; this.shake = Math.max(this.shake, 0.12); Bridge.vibrate(35);
         popText('CAT BLOCKED!', V3(p.x, p.y + 0.8, 0.8), { scale: 0.95, colors: ['#ffe0a0', '#ff6a1c'] });
-        FX.soft.emit({ x: p.x, y: p.y, z: p.z, n: 10, speed: 1.5, grav: 0.5, life: 0.7, size: 0.12, colors: [0xf29a3b, 0xfff4e0] });
+        FX.conf.emit({ x: p.x, y: p.y, z: p.z, n: 14, speed: 1.3, grav: 0.7, drag: 2, sway: 3, life: 1.3, size: 0.028, colors: [0xc9803c, 0xe8d8c0] });
       } else if (c.kind === 'washer') {
         B.state = 'out'; Sfx.thud(); Sfx.splash(); this.freeze = 0.04; this.shake = Math.max(this.shake, 0.1);
         if (World.washer) World.washer.man.wave = 1.4;
-        FX.soft.emit({ x: p.x, y: p.y, z: p.z, n: 26, speed: 3, up: 1.5, life: 0.9, size: 0.09, colors: [0x8ad0ff, 0xd8f4ff, 0x3fc4ff] });
+        FX.drop.emit({ x: p.x, y: p.y, z: p.z, n: 46, speed: 3, up: 1.6, life: 1.0, size: 0.05, size2: 0.03, colors: [0xe8f4fa, 0xc8dce6] });
         popText('WASHER BLOCK!', V3(p.x, p.y + 0.8, 1.2), { scale: 0.9, colors: ['#d8f4ff', '#3fa4ff'] });
-      } else { B.state = 'out'; Sfx.clang(); this.freeze = 0.04; this.shake = Math.max(this.shake, 0.08); }
+      } else { B.state = 'out'; Sfx.play('metal', { vol: 0.7 }); this.freeze = 0.04; this.shake = Math.max(this.shake, 0.08); }
     }
   },
   facade() {
@@ -317,17 +321,18 @@ const Game = {
     p.z = R; B.vel.z = Math.abs(B.vel.z) * (res === 'shutter' ? 0.45 : 0.42); B.vel.x *= 0.75;
     B.squash('z', 0.32);
     if (res === 'shutter') {
-      Sfx.wood(); this.freeze = 0.045; this.shake = Math.max(this.shake, 0.12); Bridge.vibrate(30);
+      if (T && T.shutter && T.shutter.steel) Sfx.steel(); else Sfx.wood(); this.freeze = 0.03; this.shake = Math.max(this.shake, 0.12); Bridge.vibrate(30);
       popText('SHUTTER SLAM!', V3(p.x, p.y + 0.7, 0.7), { scale: 0.9, colors: ['#ffffff', '#a0a8b8'] });
-      FX.bits.emit({ x: p.x, y: p.y, z: 0.2, n: 12, speed: 2.5, life: 0.6, size: 0.05, colors: [0x6a4a2a, 0xffd34d] });
+      FX.bits.emit({ x: p.x, y: p.y, z: 0.2, n: 12, speed: 2.2, life: 0.8, size: 0.035, colors: [0x6a5040, 0xc8bca4] }); FX.smoke.emit({ x: p.x, y: p.y, z: 0.2, n: 4, speed: 0.6, grav: 0.1, drag: 2, life: 0.8, size: 0.2, size2: 0.45, colors: [0xb8a890] });
     } else if (res === 'close') {
       Sfx.clang(); this.freeze = 0.04; this.shake = Math.max(this.shake, 0.06);
       popText('SO CLOSE!', V3(p.x, p.y + 0.7, 0.7), { scale: 0.8, colors: ['#ffffff', '#ff9aa8'] });
       B.vel.x += Math.sign(p.x - T.x) * 1.2;
     } else {
       Sfx.thud(); this.shake = Math.max(this.shake, 0.05); Bridge.vibrate(10);
-      FX.soft.emit({ x: p.x, y: p.y, z: 0.1, n: 10, speed: 1.2, grav: 0.6, life: 0.8, size: 0.25, colors: [0xc87a5a, 0xd8a080] });
-      FX.bits.emit({ x: p.x, y: p.y, z: 0.1, n: 8, speed: 2, life: 0.8, size: 0.04, colors: [0xa94a34] });
+      Debris.scuff(p.x, p.y); Debris.chips(p.x, p.y, 7);
+      FX.smoke.emit({ x: p.x, y: p.y, z: 0.12, n: 9, speed: 0.9, grav: 0.12, drag: 2.2, life: 1.2, size: 0.18, size2: 0.55, dir: V3(0, 0, 0.5), spread: 1, colors: [0xb08a74, 0xc4a690] });
+      FX.bits.emit({ x: p.x, y: p.y, z: 0.1, n: 12, speed: 1.8, life: 0.8, size: 0.022, colors: [0x8a4a38, 0xa9998a] });
     }
   },
   ground() {
@@ -337,7 +342,7 @@ const Game = {
     if (World.act > 1 && p.z > 7.3 && p.z < 9.7 && p.y > World.E - 1.7 && Math.abs(p.x) < 3.5) gy = World.E - 1.6;
     if (p.y < gy + R) {
       p.y = gy + R;
-      if (B.vel.y < 0) { const v = -B.vel.y; B.vel.y = v * 0.58; B.vel.x *= 0.85; B.vel.z *= 0.85; if (v > 1.2) { Sfx.bounce(Math.min(1, v / 7)); B.squash('y', Math.min(0.35, v * 0.05)); } }
+      if (B.vel.y < 0) { const v = -B.vel.y; B.vel.y = v * 0.58; B.vel.x *= 0.85; B.vel.z *= 0.85; if (v > 1.2) { Sfx.bounce(Math.min(1, v / 7), 'street', p.x); if (v > 3) FX.smoke.emit({ x: p.x, y: gy + 0.03, z: p.z, n: 6, speed: 0.7, grav: 0, drag: 2.5, life: 0.8, size: 0.12, size2: 0.4, colors: [0xa89c8e] }); B.squash('y', Math.min(0.35, v * 0.05)); } }
       if (B.state === 'flying') { B.state = 'out'; }
     }
   },
@@ -351,8 +356,8 @@ const Game = {
       if (B.flags.scored && B.vel.z > 0) B.vel.z = -Math.abs(B.vel.z) * 0.3;
     } else {
       const fy = T.y + rm.floorY + R, bz = rm.back + R, hx = rm.RW / 2 - R;
-      if (p.y < fy) { p.y = fy; if (B.vel.y < 0) { const v = -B.vel.y; B.vel.y = v * 0.5; B.vel.x *= 0.85; B.vel.z *= 0.85; if (v > 1.2) Sfx.bounce(Math.min(0.8, v / 7)); } }
-      if (p.z < bz) { p.z = bz; B.vel.z = Math.abs(B.vel.z) * 0.35; Sfx.bounce(0.4); }
+      if (p.y < fy) { p.y = fy; if (B.vel.y < 0) { const v = -B.vel.y; B.vel.y = v * 0.5; B.vel.x *= 0.85; B.vel.z *= 0.85; if (v > 1.2) Sfx.bounce(Math.min(0.8, v / 7), 'room', p.x); } }
+      if (p.z < bz) { p.z = bz; B.vel.z = Math.abs(B.vel.z) * 0.35; Sfx.bounce(0.4, 'room', p.x); }
       if (p.x < T.x - hx) { p.x = T.x - hx; B.vel.x = Math.abs(B.vel.x) * 0.5; }
       if (p.x > T.x + hx) { p.x = T.x + hx; B.vel.x = -Math.abs(B.vel.x) * 0.5; }
     }
@@ -385,9 +390,10 @@ const Game = {
     const final = T.boss && this.scores >= this.cfg.goal;
     T.room.react(T.golden || T.boss);
     this.roomFX(T);
-    FX.bits.emit({ x: T.x, y: T.y, z: 0.4, n: 36, speed: 4.5, up: 2, dir: V3(0, 0.6, 1), spread: 0.9, life: 1.4, size: 0.08, colors: [0xffd34d, 0xff3b5c, 0x3fe0ff, 0x6fe04a, 0xffffff] });
-    FX.glow.emit({ x: T.x, y: T.y, z: 0.2, n: 14, speed: 2, grav: 0, life: 0.5, size: 0.35, colors: [0xffe080] });
-    Sfx.swish(); setTimeout(() => Sfx.ding(Math.min(6, this.streak)), 120);
+    T.puff = 1; T.flash = 1;
+    FX.smoke.emit({ x: T.x, y: T.y - T.h * 0.3, z: -0.2, n: 8, speed: 0.8, grav: -0.05, drag: 1.4, life: 1.6, size: 0.25, size2: 0.8, dir: V3(0, 0.2, 0.7), spread: 0.8, colors: [0xd8ccb8, 0xc4b8a4] });
+    if (T.golden || T.boss || this.streak >= 3) FX.conf.emit({ x: T.x, y: T.y, z: 0.4, n: 30, speed: 4, up: 2, drag: 1.4, grav: 3.5, sway: 5, dir: V3(0, 0.6, 1), spread: 0.9, life: 2.4, size: 0.06, colors: [0xe0b040, 0xc8384a, 0x4a90b0, 0xf0ece4] });
+    Sfx.swish(T.x); setTimeout(() => Sfx.ding(Math.min(6, this.streak)), 120);
     if (T.golden || T.boss) setTimeout(() => Sfx.crash(), 200);
     this.shake = Math.max(this.shake, 0.06); Bridge.vibrate(25);
     if (T.boss) UI.bossHP(this.cfg.goal - this.scores);
@@ -404,11 +410,11 @@ const Game = {
   roomFX(T) {
     const fx = T.room.fx; if (!fx) return;
     const o = fx.at ? fx.at.clone().add(V3(T.x, T.y, 0)) : V3(T.x, T.y - 0.2, -1.4);
-    if (fx.kind === 'feathers') FX.bits.emit({ x: o.x, y: o.y, z: o.z, n: 40, speed: 2.5, up: 1, grav: 0.6, drag: 2, sway: 6, life: 2.4, size: 0.07, colors: fx.colors });
-    if (fx.kind === 'steam') FX.soft.emit({ x: o.x, y: o.y, z: o.z, n: 18, speed: 0.6, up: 1, grav: -0.8, life: 1.6, size: 0.4, size2: 0.6, colors: [0xffffff, 0xe8e8f0] });
-    if (fx.kind === 'sparks') FX.glow.emit({ x: T.x, y: T.y - 0.3, z: -2.9, n: 30, speed: 3, up: 1, life: 0.7, size: 0.08, colors: [0x9ae0ff, 0xffffff, 0xff9ad0] });
-    if (fx.kind === 'paper') FX.bits.emit({ x: o.x, y: o.y, z: o.z, n: 30, speed: 2, up: 1.2, grav: 0.8, drag: 2.5, sway: 5, life: 2, size: 0.08, colors: [0xffffff, 0xf0e8d0] });
-    if (fx.kind === 'water') FX.soft.emit({ x: o.x, y: o.y, z: o.z, n: 50, speed: 3, up: 2.5, life: 1.2, size: 0.08, colors: [0x8ad0ff, 0x3fa4ff, 0xd8f4ff] });
+    if (fx.kind === 'feathers') FX.conf.emit({ x: o.x, y: o.y, z: o.z, n: 40, speed: 2.5, up: 1, grav: 0.6, drag: 2, sway: 6, life: 2.4, size: 0.07, colors: fx.colors });
+    if (fx.kind === 'steam') FX.smoke.emit({ x: o.x, y: o.y, z: o.z, n: 22, speed: 0.6, up: 0.8, grav: -0.6, drag: 0.8, life: 2.2, size: 0.3, size2: 0.95, colors: [0xf4f2ee, 0xe0e0e4] });
+    if (fx.kind === 'sparks') FX.glow.emit({ x: T.x, y: T.y - 0.3, z: -2.9, n: 44, speed: 3.4, up: 1, life: 0.8, size: 0.035, size2: 0.012, colors: [0xffd890, 0xffffff, 0xffa040] });
+    if (fx.kind === 'paper') FX.conf.emit({ x: o.x, y: o.y, z: o.z, n: 30, speed: 2, up: 1.2, grav: 0.8, drag: 2.5, sway: 5, life: 2, size: 0.08, colors: [0xffffff, 0xf0e8d0] });
+    if (fx.kind === 'water') FX.drop.emit({ x: o.x, y: o.y, z: o.z, n: 90, speed: 3, up: 2.5, life: 1.2, size: 0.05, size2: 0.03, colors: [0xe8f4fa, 0xb8d8e4] });
     if (fx.kind === 'gears') FX.bits.emit({ x: T.x, y: T.y + 0.3, z: -2.8, n: 34, speed: 3, up: 2, life: 1.4, size: 0.07, colors: [0xffc400, 0xd0a040, 0xc0c8d0] });
     T.room.fx = null;
   },
@@ -467,7 +473,7 @@ const Game = {
   },
   celebrate() {
     const T = World.targets[0];
-    for (let i = 0; i < 4; i++) setTimeout(() => FX.bits.emit({ x: rand(-2, 2), y: World.E + rand(1, 3), z: rand(1, 4), n: 40, speed: 5, up: 3, life: 2, size: 0.09, drag: 0.8, colors: [0xffd34d, 0xff3b5c, 0x3fe0ff, 0x6fe04a, 0xffffff, 0xb08aff] }), i * 250);
+    for (let i = 0; i < 4; i++) setTimeout(() => FX.conf.emit({ x: rand(-2, 2), y: World.E + rand(1, 3), z: rand(1, 4), n: 40, speed: 5, up: 3, life: 3, size: 0.065, drag: 1.2, grav: 3, sway: 6, colors: [0xe0b040, 0xc8384a, 0x4a90b0, 0x6a9a58, 0xf0ece4] }), i * 250);
   },
 
   // ------------------------------------------------ boss defeat → finale
@@ -477,11 +483,11 @@ const Game = {
     if (this.score > (d.best[12] || 0)) d.best[12] = this.score;
     d.beat = true; d.skins.gold = true; Save.save();
     setTimeout(() => {
-      if (World.transom) { World.transom.visible = false; const tp = V3(T.x, T.y1 + 0.75, 0.2); FX.bits.emit({ x: tp.x, y: tp.y, z: tp.z, n: 80, speed: 6, up: 2, dir: V3(0, 0.2, 1), spread: 1, life: 1.6, size: 0.07, colors: [0x9ae0ff, 0xd8f4ff, 0xffffff], floor: 0.2 }); }
+      if (World.transom) { World.transom.visible = false; const tp = V3(T.x, T.y1 + 0.75, 0.2); Debris.glass(tp.x, tp.y, tp.z, 34, T.w * 0.5); FX.bits.emit({ x: tp.x, y: tp.y, z: tp.z, n: 60, speed: 5, up: 2, dir: V3(0, 0.2, 1), spread: 1, life: 1.6, size: 0.03, colors: [0xe8f4fa, 0xffffff], floor: 0.2 }); }
       if (T.shutter) { T.shutter.cmax = 0; }
       Sfx.shatter(2); this.freeze = 0.12; this.shake = 0.3; Bridge.vibrate(80);
       const fl = $('flash'); fl.style.opacity = 0.9; setTimeout(() => fl.style.opacity = 0, 120);
-      popText('VAULT BUSTED!', V3(T.x, T.y + 1.6, 1.2), { scale: 1.5, life: 2.2, colors: ['#fff2a0', '#ffc400'] });
+      popText('VAULT BUSTED!', V3(T.x, T.y + 1.6, 1.2), { scale: 0.95, life: 2.2, colors: ['#fff2a0', '#ffc400'] });
       // the golden hoops fly out of the penthouse!
       (T.room.hoops || []).forEach((h, i) => {
         const wp = new THREE.Vector3(); h.getWorldPosition(wp);
@@ -548,13 +554,13 @@ const Game = {
       World.update(dt, this.worldT);
       if (this.mode === 'play' || this.mode === 'over') this.physics(dt);
       for (const k in FX) FX[k].update(dt);
-      this.updateFlyHoops(dt);
+      this.updateFlyHoops(dt); Debris.update(dt);
       // motion trail
       if (Ball.state === 'flying' || Ball.state === 'out') {
         const sp = Ball.vel.length(), fire = this.streak >= 3 || Ball.skin.fire;
         if (sp > 6.5 || fire) {
-          const cols = fire ? [0xffd040, 0xff7a1c, 0xff3b1c] : Ball.skin.glow ? [Ball.skin.glow] : [0xfff0c8, 0xffd890];
-          FX.glow.emit({ x: Ball.pos.x, y: Ball.pos.y, z: Ball.pos.z, n: fire ? 2 : 1, speed: fire ? 0.6 : 0.05, up: fire ? 0.8 : 0, grav: 0, life: fire ? 0.35 : 0.22, size: BALL_R * (fire ? 2.4 : 1.7), size2: 0.02, colors: cols });
+          const cols = fire ? [0xffd040, 0xff7a1c, 0xff3b1c] : Ball.skin.glow ? [Ball.skin.glow] : [0x4a4438];
+          FX.glow.emit({ x: Ball.pos.x, y: Ball.pos.y, z: Ball.pos.z, n: fire ? 2 : 1, speed: fire ? 0.6 : 0.05, up: fire ? 0.8 : 0, grav: 0, life: fire ? 0.35 : 0.14, size: BALL_R * (fire ? 2.2 : 0.9), size2: 0.02, colors: cols });
         }
       }
       if (Ball.skin.disco && Ball.state !== 'held' && Math.random() < 0.3) FX.glow.emit({ x: Ball.pos.x, y: Ball.pos.y, z: Ball.pos.z, n: 1, speed: 1.5, grav: 0, life: 0.4, size: 0.1, colors: [0xff5e9e, 0x3fe0ff, 0xffd34d] });

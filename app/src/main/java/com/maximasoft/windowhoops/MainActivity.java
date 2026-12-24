@@ -42,6 +42,8 @@ public class MainActivity extends AppCompatActivity {
     private FrameLayout banner;
     private AdView bannerView;
     private boolean bannerWanted;
+    private BillingManager billing;
+    private boolean consentAsked;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -104,7 +106,10 @@ public class MainActivity extends AppCompatActivity {
         if (BuildConfig.DEBUG && hash != null) url += "#" + hash;
         web.loadUrl(url);
 
-        AdManager.gatherConsent(this);
+        AdManager.setAdsRemoved(BillingManager.ownedCached(this));
+        billing = new BillingManager(this, this::onBilling);
+        billing.start();
+        if (!billing.isOwned()) askConsent();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -114,6 +119,26 @@ public class MainActivity extends AppCompatActivity {
                 });
             }
         });
+    }
+
+    /** Buyers are never asked about ad consent; the ads SDK is not started for them. */
+    private void askConsent() {
+        if (consentAsked) return;
+        consentAsked = true;
+        AdManager.gatherConsent(this);
+    }
+
+    private void onBilling(String state) {
+        if (isFinishing() || isDestroyed()) return;
+        if ("owned".equals(state)) {
+            AdManager.setAdsRemoved(true);
+            showBanner(false);
+            if (bannerView != null) { banner.removeAllViews(); bannerView.destroy(); bannerView = null; }
+        } else if ("revoked".equals(state)) {
+            AdManager.setAdsRemoved(false);
+            askConsent();
+        }
+        js("window.__onBilling && window.__onBilling('" + state + "')");
     }
 
     private void immersive() {
@@ -146,6 +171,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (bannerView != null) bannerView.destroy();
+        if (billing != null) billing.close();
         if (web != null) { web.removeJavascriptInterface("Android"); web.destroy(); }
         super.onDestroy();
     }
@@ -156,7 +182,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void showBanner(boolean on) {
         bannerWanted = on;
-        if (!on) { banner.setVisibility(View.GONE); return; }
+        if (!on || (billing != null && billing.isOwned())) { banner.setVisibility(View.GONE); return; }
         banner.setVisibility(View.VISIBLE);
         if (bannerView == null) {
             bannerView = AdManager.loadBanner(this, banner);
@@ -189,6 +215,15 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> AdManager.onLevelEnd(MainActivity.this, level,
                     () -> js("window.__onLevelEndDone && window.__onLevelEndDone()")));
         }
+
+        @JavascriptInterface public boolean adsRemoved() { return billing != null ? billing.isOwned() : BillingManager.ownedCached(MainActivity.this); }
+
+        /** Localized price from Google Play, or "" while it is unknown. */
+        @JavascriptInterface public String removeAdsPrice() { return billing != null ? billing.price() : ""; }
+
+        @JavascriptInterface public void buyRemoveAds() { runOnUiThread(() -> billing.buy(MainActivity.this)); }
+
+        @JavascriptInterface public void restorePurchases() { runOnUiThread(() -> billing.restore()); }
 
         @JavascriptInterface public boolean privacyRequired() { return AdManager.privacyOptionsRequired(); }
 

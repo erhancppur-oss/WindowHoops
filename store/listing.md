@@ -1,6 +1,6 @@
 # Google Play store listing – Window Hoops
 
-Package: `com.maximasoft.windowhoops` · Type: Game · Category: Sports (alt. Arcade) · Contains ads: Yes · Target audience: 13+
+Package: `com.maximasoft.windowhoops` · Type: Game · Category: Sports (alt. Arcade) · Contains ads: Yes · In-app purchase: `remove_ads` (one-time, base price USD 2.99) · Target audience: 13+
 Privacy policy: https://erhancppur-oss.github.io/WindowHoops/privacy.html
 Art: `store/icon-512.png`, `store/feature-1024x500.png`, `store/screenshots/*.png` (1080×1920)
 Data safety: Device or other IDs – collected by the AdMob SDK for advertising, shared with Google. No other data. Data is encrypted in transit. No account, nothing kept on a server.
@@ -23,6 +23,9 @@ Swipe to throw. Flick harder to throw further, swipe sideways to bend a curvebal
 🏢 12 LEVELS, 3 FLOORS, 1 BOSS
 Work your way up from the ground floor to the penthouse as golden hour fades into a neon night. Dodge Barnaby the alley cat, swinging laundry lines, sliding shutters, the moving window washer and a giant wind fan. Then break into Mr. Vance's vault to win the city's hoops back.
 
+🧱 A STREET THAT FEELS REAL
+Weathered brick, sunlight and soft shadows, laundry moving in the wind. Clay pots and glass break into real pieces, and you hear the ball ring on brick, wood and metal.
+
 🔥 ARCADE JUICE
 SWISH, BANK SHOT, CURVEBALL and MESSY bonuses. Build combos to go ON FIRE. Slow-motion finishes, screen shake and confetti.
 
@@ -41,7 +44,7 @@ Unlock the street ball, the watermelon, neon, lava, disco, a golden ball and mor
 • Original lo-fi soundtrack and sound effects
 • Works offline
 
-Window Hoops is free to play and contains ads. You can watch an optional ad for 3 extra balls or a new skin.
+Window Hoops is free to play and contains ads. You can watch an optional ad for 3 extra balls or a new skin. Prefer no ads? One single purchase removes them for good, and the extra balls and skins no longer need a video.
 
 ## Türkçe (tr-TR)
 
@@ -61,6 +64,9 @@ Atmak için kaydır. Daha uzağa atmak için daha sert kaydır, falso vermek iç
 🏢 12 BÖLÜM, 3 KAT, 1 PATRON
 Altın saatten neon geceye uzanan yolculukta zemin kattan çatı katına tırman. Sokak kedisi Barnaby'den, sallanan çamaşır iplerinden, kayan panjurlardan, hareketli cam silicisinden ve dev rüzgâr pervanesinden kaç. Sonunda Bay Vance'in kasasına gir ve şehrin potalarını geri kazan.
 
+🧱 GERÇEK GİBİ BİR SOKAK
+Yıpranmış tuğlalar, güneş ışığı, yumuşak gölgeler, rüzgârda sallanan çamaşırlar. Saksılar ve camlar gerçekten parçalanır; topun tuğlada, ahşapta ve metalde çıkardığı sesi duyarsın.
+
 🔥 ARCADE HEYECANI
 SWISH, BANK SHOT, CURVEBALL ve MESSY bonusları. Kombo yap, ATEŞE gir. Ağır çekim bitişler, ekran sarsıntısı ve konfeti.
 
@@ -79,4 +85,4 @@ Sokak topu, karpuz, neon, lav, disko, altın top ve daha fazlasını aç.
 • Özgün lo-fi müzik ve ses efektleri
 • İnternetsiz oynanır
 
-Window Hoops ücretsizdir ve reklam içerir. İstersen bir reklam izleyerek 3 ekstra top veya yeni bir kaplama kazanabilirsin.
+Window Hoops ücretsizdir ve reklam içerir. İstersen bir reklam izleyerek 3 ekstra top veya yeni bir kaplama kazanabilirsin. Reklam istemiyor musun? Tek bir satın almayla reklamlar tamamen kalkar; ekstra toplar ve kaplamalar için video izlemen de gerekmez.

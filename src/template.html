@@ -153,7 +153,10 @@ body{font-weight:bold;background:#120a18 radial-gradient(circle at 50% 40%,#3a21
 .sk .req{font-family:Verdana,'Roboto',sans-serif;font-weight:bold;font-size:calc(var(--u)*3);opacity:.8;margin-top:calc(var(--u)*.6);text-align:center}
 .sk.lock .ball{filter:grayscale(1) brightness(.55)}
 /* result & finale */
-#result,#pause,#finale,#endover{background:#1b0f22a8}
+#result,#pause,#finale,#endover,#store{background:#1b0f22a8}
+.perks{list-style:none;text-align:left;margin:calc(var(--u)*5) 0 calc(var(--u)*3);font-family:Verdana,'Roboto',sans-serif;font-size:calc(var(--u)*3.9);line-height:1.35}
+.perks li{padding:calc(var(--u)*1.2) 0 calc(var(--u)*1.2) calc(var(--u)*7);position:relative}
+.perks li:before{content:'\2714';position:absolute;left:0;color:#2f9e44;font-size:calc(var(--u)*5)}
 #finale{justify-content:flex-start;padding-top:calc(var(--u)*12)}
 #finale .ttl{font-size:calc(var(--u)*13)}
 #flash{position:absolute;top:0;left:0;right:0;bottom:0;background:#fff;opacity:0;pointer-events:none;z-index:29;transition:opacity .35s}
@@ -197,7 +200,19 @@ body{font-weight:bold;background:#120a18 radial-gradient(circle at 50% 40%,#3a21
       <button class="btn b4 small" id="levelsBtn">LEVELS</button>
       <button class="btn b3 small" id="endlessBtn">NIGHT SHIFT <span class="tag">ENDLESS</span></button>
       <button class="btn b2 small" id="skinsBtn">BALL SKINS</button>
+      <button class="btn small hidden" id="adsBtn">REMOVE ADS</button>
       <div class="credit">A MAXIMASOFT GAME</div>
+    </div>
+  </div>
+
+  <div id="store" class="screen hidden">
+    <div class="backbar"><div class="ibtn" id="storeBack">&#9664;</div></div>
+    <div class="panel">
+      <h2>NO MORE ADS</h2>
+      <ul class="perks"><li>No banners</li><li>No full-screen ads between levels</li><li>+3 extra balls without watching a video</li><li>Unlock star ball skins without a video</li></ul>
+      <button class="btn b4" id="buyBtn">REMOVE ADS</button>
+      <p id="storeMsg"></p>
+      <button class="btn b2 small" id="restoreBtn">RESTORE PURCHASE</button>
     </div>
   </div>
 
@@ -228,6 +243,8 @@ body{font-weight:bold;background:#120a18 radial-gradient(circle at 50% 40%,#3a21
     <button class="btn" id="resumeBtn">RESUME</button>
     <button class="btn b2" id="restartBtn">RESTART</button>
     <button class="btn b3 small" id="quitBtn">QUIT TO MENU</button>
+    <button class="btn b2 small" id="gfxBtn">GRAPHICS: HIGH</button>
+    <button class="btn b4 small hidden" id="adsBtn2">REMOVE ADS</button>
     <button class="btn b4 small hidden" id="privBtn">PRIVACY OPTIONS</button>
   </div></div>
   <div id="finale" class="screen hidden"></div>
