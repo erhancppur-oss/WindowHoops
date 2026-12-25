@@ -2,6 +2,8 @@ package com.maximasoft.windowhoops;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 
 import com.google.android.gms.games.PlayGames;
 import com.google.android.gms.games.PlayGamesSdk;
@@ -79,7 +81,13 @@ final class PlayGamesManager {
     private void open(boolean board) {
         if (!configured()) return;
         if (signedIn) { show(board); return; }
+        // without an up-to-date Play Store the request may never answer: tell the player instead of staying silent
+        final boolean[] answered = {false};
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (!answered[0] && act.hasWindowFocus()) listener.onSignIn(false);
+        }, 5000);
         PlayGames.getGamesSignInClient(act).signIn().addOnCompleteListener(t -> {
+            answered[0] = true;
             boolean in = t.isSuccessful() && t.getResult().isAuthenticated();
             boolean changed = in != signedIn;
             signedIn = in;
