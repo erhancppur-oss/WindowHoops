@@ -26,7 +26,7 @@ body{font-weight:bold;background:#120a18 radial-gradient(circle at 50% 40%,#3a21
 .ttl{font-size:calc(var(--u)*15);line-height:.86;text-align:center;color:var(--y);-webkit-text-stroke:calc(var(--u)*.7) var(--ink);text-shadow:calc(var(--u)*1.1) calc(var(--u)*1.3) 0 var(--ink),0 0 calc(var(--u)*6) #ff8a1f88;transform:rotate(-5deg);letter-spacing:.02em}
 .ttl b{display:block;color:#fff;font-weight:normal}
 .ribbon{margin-top:calc(var(--u)*3.4);background:var(--r);color:#fff;font-size:calc(var(--u)*5.2);padding:calc(var(--u)*1.2) calc(var(--u)*5);border:calc(var(--u)*.7) solid var(--ink);transform:rotate(-3deg);box-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 var(--ink);letter-spacing:.06em}
-#title{justify-content:flex-start;padding-top:calc(var(--u)*14)}
+#title{justify-content:flex-start;padding-top:calc(var(--u)*17)}
 #title .menu{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;margin-bottom:calc(var(--u)*4)}
 #title .credit{font-size:calc(var(--u)*3);opacity:.85;text-shadow:0 2px 0 var(--ink);letter-spacing:.1em}
 .iconbar{position:absolute;top:calc(var(--u)*3);right:calc(var(--u)*3);display:flex;z-index:5}
@@ -191,7 +191,7 @@ body{font-weight:bold;background:#120a18 radial-gradient(circle at 50% 40%,#3a21
   <div id="quip"><div class="face" id="quipFace"></div><div class="bub" id="quipTxt"></div></div>
 
   <div id="title" class="screen">
-    <div class="iconbar"><div class="ibtn" id="sndBtn">&#128266;</div><div class="ibtn" id="musBtn">&#9835;</div></div>
+    <div class="iconbar"><div class="ibtn hidden" id="boardBtn" aria-label="Leaderboard">&#127942;</div><div class="ibtn hidden" id="achBtn" aria-label="Achievements">&#127941;</div><div class="ibtn" id="sndBtn">&#128266;</div><div class="ibtn" id="musBtn">&#9835;</div></div>
     <div class="ttl">WINDOW<b>HOOPS</b></div>
     <div class="ribbon">THE VANCE REBELLION</div>
     <div class="menu">

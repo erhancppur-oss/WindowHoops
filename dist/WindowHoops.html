@@ -26,7 +26,7 @@ body{font-weight:bold;background:#120a18 radial-gradient(circle at 50% 40%,#3a21
 .ttl{font-size:calc(var(--u)*15);line-height:.86;text-align:center;color:var(--y);-webkit-text-stroke:calc(var(--u)*.7) var(--ink);text-shadow:calc(var(--u)*1.1) calc(var(--u)*1.3) 0 var(--ink),0 0 calc(var(--u)*6) #ff8a1f88;transform:rotate(-5deg);letter-spacing:.02em}
 .ttl b{display:block;color:#fff;font-weight:normal}
 .ribbon{margin-top:calc(var(--u)*3.4);background:var(--r);color:#fff;font-size:calc(var(--u)*5.2);padding:calc(var(--u)*1.2) calc(var(--u)*5);border:calc(var(--u)*.7) solid var(--ink);transform:rotate(-3deg);box-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 var(--ink);letter-spacing:.06em}
-#title{justify-content:flex-start;padding-top:calc(var(--u)*14)}
+#title{justify-content:flex-start;padding-top:calc(var(--u)*17)}
 #title .menu{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;margin-bottom:calc(var(--u)*4)}
 #title .credit{font-size:calc(var(--u)*3);opacity:.85;text-shadow:0 2px 0 var(--ink);letter-spacing:.1em}
 .iconbar{position:absolute;top:calc(var(--u)*3);right:calc(var(--u)*3);display:flex;z-index:5}
@@ -191,7 +191,7 @@ body{font-weight:bold;background:#120a18 radial-gradient(circle at 50% 40%,#3a21
   <div id="quip"><div class="face" id="quipFace"></div><div class="bub" id="quipTxt"></div></div>
 
   <div id="title" class="screen">
-    <div class="iconbar"><div class="ibtn" id="sndBtn">&#128266;</div><div class="ibtn" id="musBtn">&#9835;</div></div>
+    <div class="iconbar"><div class="ibtn hidden" id="boardBtn" aria-label="Leaderboard">&#127942;</div><div class="ibtn hidden" id="achBtn" aria-label="Achievements">&#127941;</div><div class="ibtn" id="sndBtn">&#128266;</div><div class="ibtn" id="musBtn">&#9835;</div></div>
     <div class="ttl">WINDOW<b>HOOPS</b></div>
     <div class="ribbon">THE VANCE REBELLION</div>
     <div class="menu">
@@ -273,7 +273,7 @@ const Save = {
   data: null,
   defaults() {
     return { unlocked: 1, stars: {}, best: {}, endlessBest: 0, skin: 'classic', skins: { classic: true },
-      sound: true, music: true, vibe: true, introSeen: false, beat: false, seen: {}, shots: 0, baskets: 0 };
+      sound: true, music: true, vibe: true, introSeen: false, beat: false, ach: {}, seen: {}, shots: 0, baskets: 0 };
   },
   load() {
     let d = null;
@@ -306,6 +306,35 @@ const Bridge = {
   privacyRequired() { return this.has ? !!this.call('privacyRequired') : false; },
   showPrivacy() { this.call('showPrivacy'); }
 };
+
+// ---------------------------------------------------------------- Google Play Games (leaderboard + achievements)
+const PlayGames = {
+  get on() { return Bridge.has && !!Bridge.call('gamesAvailable'); },
+  // remembered on the device, so whatever was earned offline or before signing in is sent later
+  unlock(key) { const a = Save.data.ach; if (!a[key]) { a[key] = 1; Save.save(); } Bridge.call('achieve', key, 0); },
+  basket(streak, f) {
+    this.unlock('first_basket');
+    if (streak >= 3) this.unlock('on_fire');
+    if (streak >= 8) this.unlock('unstoppable');
+    if (f.rim) this.unlock('bank_shot');
+    if (f.curve) this.unlock('curveball');
+    const n = Save.data.baskets; if (n % 5 === 0) this.legend();
+  },
+  legend() { const n = Math.min(200, Save.data.baskets | 0); if (n > 0) Bridge.call('achieve', 'legend', n); },
+  // everything that can be read from the saved progress
+  progress() {
+    const d = Save.data;
+    if (d.baskets > 0) this.unlock('first_basket');
+    for (const k in d.stars) if (d.stars[k] === 3) { this.unlock('no_misses'); break; }
+    if (d.unlocked >= 5 || d.beat) this.unlock('act_one');
+    if (d.beat) this.unlock('vault');
+    if (d.endlessBest >= 3000) this.unlock('night_owl');
+    this.legend();
+  },
+  score(s) { if (s > 0) Bridge.call('submitScore', s | 0); },
+  sync() { this.progress(); for (const k in Save.data.ach) Bridge.call('achieve', k, 0); this.score(Save.data.endlessBest); }
+};
+window.__onGames = ok => { if (ok) PlayGames.sync(); else UI.toast('Sign in to Google Play Games to see this.'); };
 window.__onBilling = state => UI.onBilling(state);
 window.__onReward = ok => { const c = Bridge._rcb; Bridge._rcb = null; if (c) c(!!ok); };
 window.__onLevelEndDone = () => Bridge._done();
@@ -2715,6 +2744,7 @@ const Game = {
     if (B.flags.curve) { bonus += 50; labels.push(['CURVEBALL!', ['#e0c0ff', '#9a5aff']]); }
     if (T.golden) labels.push(['CHAOS BONUS!', ['#fff2a0', '#ffc400']]);
     if (T.boss) labels.unshift(['DIRECT HIT!', ['#ffc0c8', '#ff3b5c']]);
+    PlayGames.basket(this.streak, B.flags);
     const mult = 1 + 0.5 * Math.min(4, this.streak - 1);
     const pts = Math.round((T.pts + bonus) * mult);
     this.score += pts;
@@ -2791,7 +2821,7 @@ const Game = {
     const best = d.best[c.id] || 0; const nb = this.score > best;
     if (nb) d.best[c.id] = this.score;
     d.unlocked = Math.max(d.unlocked, Math.min(12, c.id + 1));
-    Save.save();
+    Save.save(); PlayGames.progress();
     Sfx.fanfare(false); Sfx.cheer();
     this.celebrate();
     UI.result(true, { stars, score: this.score, best: Math.max(best, this.score), newBest: nb && best > 0 });
@@ -2802,7 +2832,7 @@ const Game = {
       const d = Save.data, nb = this.score > d.endlessBest;
       if (nb) d.endlessBest = this.score;
       if (this.score >= 3000) d.skins.clock = true;
-      Save.save();
+      Save.save(); PlayGames.score(this.score); PlayGames.progress();
       UI.endlessOver({ score: this.score, best: d.endlessBest, newBest: nb, baskets: this.scores });
     } else UI.result(false, { score: this.score });
   },
@@ -2819,7 +2849,7 @@ const Game = {
     this.mode = 'over';
     const d = Save.data; d.stars[12] = Math.max(d.stars[12] || 0, this.misses === 0 ? 3 : this.misses <= 2 ? 2 : 1);
     if (this.score > (d.best[12] || 0)) d.best[12] = this.score;
-    d.beat = true; d.skins.gold = true; Save.save();
+    d.beat = true; d.skins.gold = true; Save.save(); PlayGames.progress();
     setTimeout(() => {
       if (World.transom) { World.transom.visible = false; const tp = V3(T.x, T.y1 + 0.75, 0.2); Debris.glass(tp.x, tp.y, tp.z, 34, T.w * 0.5); FX.bits.emit({ x: tp.x, y: tp.y, z: tp.z, n: 60, speed: 5, up: 2, dir: V3(0, 0.2, 1), spread: 1, life: 1.6, size: 0.03, colors: [0xe8f4fa, 0xffffff], floor: 0.2 }); }
       if (T.shutter) { T.shutter.cmax = 0; }
@@ -3115,7 +3145,8 @@ const UI = {
       <p class="dim">${r.newBest ? '\u{1F3C6} NEW BEST!' : 'BEST ' + r.best.toLocaleString('en-US')} · ${r.baskets} BASKETS</p>
       ${r.score >= 3000 ? '<p>\u{1F570} Vance\'s Clock ball unlocked!</p>' : ''}
       ${canAd ? `<button class="btn b4" id="rAd">&#9654; +3 BALLS <span class="tag">${Bridge.noAds ? 'FREE' : 'AD'}</span></button>` : ''}
-      <button class="btn" id="rRetry">PLAY AGAIN</button> <button class="btn b3 small" id="rMenu">MENU</button>`;
+      <button class="btn" id="rRetry">PLAY AGAIN</button> ${PlayGames.on ? '<button class="btn b2 small" id="rBoard">LEADERBOARD</button> ' : ''}<button class="btn b3 small" id="rMenu">MENU</button>`;
+    const bd = $('rBoard'); if (bd) bd.onclick = () => { Sfx.click(); Bridge.call('showLeaderboard'); };
     const ad = $('rAd'); if (ad) ad.onclick = () => { Sfx.click(); Bridge.showRewarded(ok => { if (ok) { this.show(null); this.hud(true); Game.continueRun(); } }); };
     $('rRetry').onclick = () => { Sfx.click(); Bridge.levelEnd(99, () => { this.show(null); Game.startEndless(); }); };
     $('rMenu').onclick = () => { Sfx.click(); Bridge.levelEnd(99, () => this.title()); };
@@ -3154,6 +3185,7 @@ const UI = {
     $('endlessBtn').querySelector('.tag').textContent = Save.data.unlocked >= 5 ? (Save.data.endlessBest ? 'BEST ' + Save.data.endlessBest : 'ENDLESS') : '\u{1F512} LV 5';
     $('playBtn').textContent = Save.data.unlocked > 1 || Save.data.beat ? (Save.data.beat ? 'PLAY AGAIN' : 'CONTINUE · LV ' + Save.data.unlocked) : 'PLAY';
     this.show('title');
+    ['boardBtn', 'achBtn'].forEach(i => $(i).classList.toggle('hidden', !PlayGames.on));
     this.syncToggles(); this.syncStore();
   },
   syncToggles() {
@@ -3203,6 +3235,8 @@ const UI = {
     $('storeBack').onclick = () => { Sfx.click(); this._storeBack(); };
     $('buyBtn').onclick = () => { Sfx.click(); Bridge.call('buyRemoveAds'); };
     $('restoreBtn').onclick = () => { Sfx.click(); Bridge.call('restorePurchases'); };
+    $('boardBtn').onclick = () => { Sfx.init(); Sfx.click(); Bridge.call('showLeaderboard'); };
+    $('achBtn').onclick = () => { Sfx.init(); Sfx.click(); Bridge.call('showAchievements'); };
     $('privBtn').onclick = () => Bridge.showPrivacy();
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); Sfx.suspend(); } else Sfx.resume(); });
     wrap.addEventListener('pointerdown', () => Sfx.init(), true);

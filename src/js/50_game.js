@@ -377,6 +377,7 @@ const Game = {
     if (B.flags.curve) { bonus += 50; labels.push(['CURVEBALL!', ['#e0c0ff', '#9a5aff']]); }
     if (T.golden) labels.push(['CHAOS BONUS!', ['#fff2a0', '#ffc400']]);
     if (T.boss) labels.unshift(['DIRECT HIT!', ['#ffc0c8', '#ff3b5c']]);
+    PlayGames.basket(this.streak, B.flags);
     const mult = 1 + 0.5 * Math.min(4, this.streak - 1);
     const pts = Math.round((T.pts + bonus) * mult);
     this.score += pts;
@@ -453,7 +454,7 @@ const Game = {
     const best = d.best[c.id] || 0; const nb = this.score > best;
     if (nb) d.best[c.id] = this.score;
     d.unlocked = Math.max(d.unlocked, Math.min(12, c.id + 1));
-    Save.save();
+    Save.save(); PlayGames.progress();
     Sfx.fanfare(false); Sfx.cheer();
     this.celebrate();
     UI.result(true, { stars, score: this.score, best: Math.max(best, this.score), newBest: nb && best > 0 });
@@ -464,7 +465,7 @@ const Game = {
       const d = Save.data, nb = this.score > d.endlessBest;
       if (nb) d.endlessBest = this.score;
       if (this.score >= 3000) d.skins.clock = true;
-      Save.save();
+      Save.save(); PlayGames.score(this.score); PlayGames.progress();
       UI.endlessOver({ score: this.score, best: d.endlessBest, newBest: nb, baskets: this.scores });
     } else UI.result(false, { score: this.score });
   },
@@ -481,7 +482,7 @@ const Game = {
     this.mode = 'over';
     const d = Save.data; d.stars[12] = Math.max(d.stars[12] || 0, this.misses === 0 ? 3 : this.misses <= 2 ? 2 : 1);
     if (this.score > (d.best[12] || 0)) d.best[12] = this.score;
-    d.beat = true; d.skins.gold = true; Save.save();
+    d.beat = true; d.skins.gold = true; Save.save(); PlayGames.progress();
     setTimeout(() => {
       if (World.transom) { World.transom.visible = false; const tp = V3(T.x, T.y1 + 0.75, 0.2); Debris.glass(tp.x, tp.y, tp.z, 34, T.w * 0.5); FX.bits.emit({ x: tp.x, y: tp.y, z: tp.z, n: 60, speed: 5, up: 2, dir: V3(0, 0.2, 1), spread: 1, life: 1.6, size: 0.03, colors: [0xe8f4fa, 0xffffff], floor: 0.2 }); }
       if (T.shutter) { T.shutter.cmax = 0; }

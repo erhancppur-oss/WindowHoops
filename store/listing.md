@@ -42,6 +42,7 @@ Unlock the street ball, the watermelon, neon, lava, disco, a golden ball and mor
 • Short levels, perfect for a quick break
 • 3 stars to collect in every level
 • Original lo-fi soundtrack and sound effects
+• Google Play Games leaderboard and 10 achievements
 • Works offline
 
 Window Hoops is free to play and contains ads. You can watch an optional ad for 3 extra balls or a new skin. Prefer no ads? One single purchase removes them for good, and the extra balls and skins no longer need a video.
@@ -84,5 +85,6 @@ Sokak topu, karpuz, neon, lav, disko, altın top ve daha fazlasını aç.
 • Her bölümde toplanacak 3 yıldız
 • Özgün lo-fi müzik ve ses efektleri
 • İnternetsiz oynanır
+• Google Play Games skor tablosu ve 10 başarı
 
 Window Hoops ücretsizdir ve reklam içerir. İstersen bir reklam izleyerek 3 ekstra top veya yeni bir kaplama kazanabilirsin. Reklam istemiyor musun? Tek bir satın almayla reklamlar tamamen kalkar; ekstra toplar ve kaplamalar için video izlemen de gerekmez.

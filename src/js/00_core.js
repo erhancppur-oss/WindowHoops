@@ -17,7 +17,7 @@ const Save = {
   data: null,
   defaults() {
     return { unlocked: 1, stars: {}, best: {}, endlessBest: 0, skin: 'classic', skins: { classic: true },
-      sound: true, music: true, vibe: true, introSeen: false, beat: false, seen: {}, shots: 0, baskets: 0 };
+      sound: true, music: true, vibe: true, introSeen: false, beat: false, ach: {}, seen: {}, shots: 0, baskets: 0 };
   },
   load() {
     let d = null;
@@ -50,6 +50,35 @@ const Bridge = {
   privacyRequired() { return this.has ? !!this.call('privacyRequired') : false; },
   showPrivacy() { this.call('showPrivacy'); }
 };
+
+// ---------------------------------------------------------------- Google Play Games (leaderboard + achievements)
+const PlayGames = {
+  get on() { return Bridge.has && !!Bridge.call('gamesAvailable'); },
+  // remembered on the device, so whatever was earned offline or before signing in is sent later
+  unlock(key) { const a = Save.data.ach; if (!a[key]) { a[key] = 1; Save.save(); } Bridge.call('achieve', key, 0); },
+  basket(streak, f) {
+    this.unlock('first_basket');
+    if (streak >= 3) this.unlock('on_fire');
+    if (streak >= 8) this.unlock('unstoppable');
+    if (f.rim) this.unlock('bank_shot');
+    if (f.curve) this.unlock('curveball');
+    const n = Save.data.baskets; if (n % 5 === 0) this.legend();
+  },
+  legend() { const n = Math.min(200, Save.data.baskets | 0); if (n > 0) Bridge.call('achieve', 'legend', n); },
+  // everything that can be read from the saved progress
+  progress() {
+    const d = Save.data;
+    if (d.baskets > 0) this.unlock('first_basket');
+    for (const k in d.stars) if (d.stars[k] === 3) { this.unlock('no_misses'); break; }
+    if (d.unlocked >= 5 || d.beat) this.unlock('act_one');
+    if (d.beat) this.unlock('vault');
+    if (d.endlessBest >= 3000) this.unlock('night_owl');
+    this.legend();
+  },
+  score(s) { if (s > 0) Bridge.call('submitScore', s | 0); },
+  sync() { this.progress(); for (const k in Save.data.ach) Bridge.call('achieve', k, 0); this.score(Save.data.endlessBest); }
+};
+window.__onGames = ok => { if (ok) PlayGames.sync(); else UI.toast('Sign in to Google Play Games to see this.'); };
 window.__onBilling = state => UI.onBilling(state);
 window.__onReward = ok => { const c = Bridge._rcb; Bridge._rcb = null; if (c) c(!!ok); };
 window.__onLevelEndDone = () => Bridge._done();

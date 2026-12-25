@@ -202,7 +202,8 @@ const UI = {
       <p class="dim">${r.newBest ? '\u{1F3C6} NEW BEST!' : 'BEST ' + r.best.toLocaleString('en-US')} · ${r.baskets} BASKETS</p>
       ${r.score >= 3000 ? '<p>\u{1F570} Vance\'s Clock ball unlocked!</p>' : ''}
       ${canAd ? `<button class="btn b4" id="rAd">&#9654; +3 BALLS <span class="tag">${Bridge.noAds ? 'FREE' : 'AD'}</span></button>` : ''}
-      <button class="btn" id="rRetry">PLAY AGAIN</button> <button class="btn b3 small" id="rMenu">MENU</button>`;
+      <button class="btn" id="rRetry">PLAY AGAIN</button> ${PlayGames.on ? '<button class="btn b2 small" id="rBoard">LEADERBOARD</button> ' : ''}<button class="btn b3 small" id="rMenu">MENU</button>`;
+    const bd = $('rBoard'); if (bd) bd.onclick = () => { Sfx.click(); Bridge.call('showLeaderboard'); };
     const ad = $('rAd'); if (ad) ad.onclick = () => { Sfx.click(); Bridge.showRewarded(ok => { if (ok) { this.show(null); this.hud(true); Game.continueRun(); } }); };
     $('rRetry').onclick = () => { Sfx.click(); Bridge.levelEnd(99, () => { this.show(null); Game.startEndless(); }); };
     $('rMenu').onclick = () => { Sfx.click(); Bridge.levelEnd(99, () => this.title()); };
@@ -241,6 +242,7 @@ const UI = {
     $('endlessBtn').querySelector('.tag').textContent = Save.data.unlocked >= 5 ? (Save.data.endlessBest ? 'BEST ' + Save.data.endlessBest : 'ENDLESS') : '\u{1F512} LV 5';
     $('playBtn').textContent = Save.data.unlocked > 1 || Save.data.beat ? (Save.data.beat ? 'PLAY AGAIN' : 'CONTINUE · LV ' + Save.data.unlocked) : 'PLAY';
     this.show('title');
+    ['boardBtn', 'achBtn'].forEach(i => $(i).classList.toggle('hidden', !PlayGames.on));
     this.syncToggles(); this.syncStore();
   },
   syncToggles() {
@@ -290,6 +292,8 @@ const UI = {
     $('storeBack').onclick = () => { Sfx.click(); this._storeBack(); };
     $('buyBtn').onclick = () => { Sfx.click(); Bridge.call('buyRemoveAds'); };
     $('restoreBtn').onclick = () => { Sfx.click(); Bridge.call('restorePurchases'); };
+    $('boardBtn').onclick = () => { Sfx.init(); Sfx.click(); Bridge.call('showLeaderboard'); };
+    $('achBtn').onclick = () => { Sfx.init(); Sfx.click(); Bridge.call('showAchievements'); };
     $('privBtn').onclick = () => Bridge.showPrivacy();
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); Sfx.suspend(); } else Sfx.resume(); });
     wrap.addEventListener('pointerdown', () => Sfx.init(), true);

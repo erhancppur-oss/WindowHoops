@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play Console > Play Games Services. An empty project id switches the feature off. -->
+<resources>
+    <string name="game_services_project_id" translatable="false">1013514487571</string>
+    <string name="leaderboard_night_shift" translatable="false">CgkIk46v0b8dEAIQAA</string>
+    <string name="achievement_first_basket" translatable="false">CgkIk46v0b8dEAIQBw</string>
+    <string name="achievement_on_fire" translatable="false">CgkIk46v0b8dEAIQBA</string>
+    <string name="achievement_unstoppable" translatable="false">CgkIk46v0b8dEAIQAg</string>
+    <string name="achievement_bank_shot" translatable="false">CgkIk46v0b8dEAIQCA</string>
+    <string name="achievement_curveball" translatable="false">CgkIk46v0b8dEAIQAw</string>
+    <string name="achievement_no_misses" translatable="false">CgkIk46v0b8dEAIQBQ</string>
+    <string name="achievement_act_one" translatable="false">CgkIk46v0b8dEAIQCg</string>
+    <string name="achievement_vault" translatable="false">CgkIk46v0b8dEAIQBg</string>
+    <string name="achievement_night_owl" translatable="false">CgkIk46v0b8dEAIQCQ</string>
+    <string name="achievement_legend" translatable="false">CgkIk46v0b8dEAIQAQ</string>
+</resources>

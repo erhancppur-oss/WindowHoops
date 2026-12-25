@@ -44,6 +44,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean bannerWanted;
     private BillingManager billing;
     private boolean consentAsked;
+    private PlayGamesManager games;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -110,6 +111,8 @@ public class MainActivity extends AppCompatActivity {
         billing = new BillingManager(this, this::onBilling);
         billing.start();
         if (!billing.isOwned()) askConsent();
+        games = new PlayGamesManager(this, in -> js("window.__onGames && window.__onGames(" + in + ")"));
+        games.start();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -166,6 +169,7 @@ public class MainActivity extends AppCompatActivity {
         immersive();
         if (web != null) { web.onResume(); web.evaluateJavascript("window.__onResume && window.__onResume()", null); }
         if (bannerView != null) bannerView.resume();
+        if (games != null) games.refresh();
     }
 
     @Override
@@ -224,6 +228,19 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface public void buyRemoveAds() { runOnUiThread(() -> billing.buy(MainActivity.this)); }
 
         @JavascriptInterface public void restorePurchases() { runOnUiThread(() -> billing.restore()); }
+
+        // Google Play Games
+        @JavascriptInterface public boolean gamesAvailable() { return games != null && games.configured(); }
+
+        @JavascriptInterface public boolean gamesSignedIn() { return games != null && games.isSignedIn(); }
+
+        @JavascriptInterface public void submitScore(int score) { runOnUiThread(() -> games.submit(score)); }
+
+        @JavascriptInterface public void achieve(String key, int steps) { runOnUiThread(() -> games.achieve(key, steps)); }
+
+        @JavascriptInterface public void showLeaderboard() { runOnUiThread(() -> games.showLeaderboard()); }
+
+        @JavascriptInterface public void showAchievements() { runOnUiThread(() -> games.showAchievements()); }
 
         @JavascriptInterface public boolean privacyRequired() { return AdManager.privacyOptionsRequired(); }
 
